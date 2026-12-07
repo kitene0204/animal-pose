@@ -194,12 +194,54 @@ function drawFigure(m) {
     `<text x="100" y="${59+dy}" font-size="31" text-anchor="middle">${m.emoji}</text>`;
 }
 
-function say(text) {
-  if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ko-KR'; u.rate = 0.95; u.pitch = 1.2;
-  speechSynthesis.speak(u);
+let activeVoice = null;
+function stopSay() {
+  if (activeVoice) {
+    try { activeVoice.pause(); activeVoice.currentTime = 0; } catch {}
+    activeVoice = null;
+  }
+  window.speechSynthesis?.cancel();
+}
+
+function pickCuteFemaleVoice() {
+  if (!window.speechSynthesis) return null;
+  const ko = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+  if (!ko.length) return null;
+  const nonMale = ko.filter(v => !['injoon', 'hyunsu', 'bongjin', 'gookmin', 'male', '남성'].some(k => v.name.toLowerCase().includes(k)));
+  const pool = nonMale.length ? nonMale : ko;
+  for (const kw of ['seohyeon', 'sunhi', 'jimin', 'yujin', 'yuna', 'google', 'heami', 'female', '여성']) {
+    const found = pool.find(v => v.name.toLowerCase().includes(kw));
+    if (found) return found;
+  }
+  return pool[0];
+}
+
+function sayFallback(text) {
+  if (!window.speechSynthesis || !text) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickCuteFemaleVoice();
+    if (v) u.voice = v;
+    u.lang = 'ko-KR'; u.rate = 1.02; u.pitch = 1.25;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+function say(text, key) {
+  stopSay();
+  if (key) {
+    const mp3 = new Audio(`./audio/${key}.mp3`);
+    activeVoice = mp3;
+    mp3.addEventListener('error', () => {
+      if (activeVoice === mp3) { activeVoice = null; sayFallback(text); }
+    });
+    mp3.play().catch(() => {
+      if (activeVoice === mp3) { activeVoice = null; sayFallback(text); }
+    });
+    return;
+  }
+  sayFallback(text);
 }
 
 let audio;
@@ -225,7 +267,7 @@ function confetti() {
   }
 }
 
-const speakMission = () => { const m = queue[index]; say(`${m.name}처럼, ${m.text}`); };
+const speakMission = () => { const m = queue[index]; say(`${m.name}처럼, ${m.text}`, m.id); };
 
 function startMission() {
   const m = queue[index];
@@ -245,12 +287,12 @@ function success() {
   $('cheer').classList.add('on');
   $('hint').textContent = '';
   $('stars').textContent = '⭐'.repeat(index+1) + '☆'.repeat(queue.length - index - 1);
-  fanfare(); confetti(); say('참 잘했어요!');
+  fanfare(); confetti(); say('참 잘했어요!', 'cheer');
   timer = setTimeout(() => {
     if (++index < queue.length) return startMission();
     show('end');
     $('stickers').textContent = queue.map(m => m.emoji).join(' ');
-    fanfare(); confetti(); say('모두 성공! 정말 멋져요!');
+    fanfare(); confetti(); say('모두 성공! 정말 멋져요!', 'win');
   }, 3000);
 }
 
@@ -353,7 +395,7 @@ $('startBtn').onclick = async () => {
 $('againBtn').onclick = newGame;
 $('passBtn').onclick = success;
 $('sayBtn').onclick = speakMission;
-$('homeBtn').onclick = () => { clearTimeout(timer); window.speechSynthesis?.cancel(); show('start'); };
+$('homeBtn').onclick = () => { clearTimeout(timer); stopSay(); show('start'); };
 
 // 동작 확인용
 window.__pose = { MISSIONS, judge };

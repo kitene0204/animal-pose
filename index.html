@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동물 흉내 포즈 놀이</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<style>
+@font-face { font-family: 'CookieRun'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/CookieRun-Regular.woff') format('woff'); font-weight: normal; font-display: swap; }
+@font-face { font-family: 'CookieRun'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_twelve@1.0/CookieRunOTF-Black00.woff') format('woff'); font-weight: 900; font-display: swap; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body { font-family: 'CookieRun', "Malgun Gothic", sans-serif; background: #ffe9a8; color: #4a2c12; user-select: none; }
+button { font: inherit; cursor: pointer; border: 0; border-radius: 999px; background: #ff8a3d; color: #fff; padding: .6em 1.4em; box-shadow: 0 6px 0 #c9611f; }
+button:active { transform: translateY(4px); box-shadow: 0 2px 0 #c9611f; }
+button:disabled { opacity: .5; cursor: wait; }
+button.small { font-size: 2.2vmin; background: #fff; color: #4a2c12; box-shadow: 0 3px 0 #d8bf7a; }
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3vmin; padding: 3vmin; }
+.screen.on { display: flex; }
+h1 { font-weight: 900; font-size: 9vmin; }
+.animals { font-size: 8vmin; }
+.big { font-size: 5vmin; }
+.note { font-size: 2.2vmin; opacity: .75; }
+.choices { display: flex; gap: 2vmin; flex-wrap: wrap; justify-content: center; align-items: center; font-size: 2.6vmin; }
+.choices button[aria-pressed="true"] { background: #3da35d; color: #fff; box-shadow: 0 3px 0 #28733f; }
+
+#play { display: none; position: fixed; inset: 0; background: #222; }
+#play.on { display: block; }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+#card { position: absolute; top: 2vmin; left: 2vmin; width: min(34vmin, 40vw); background: #fffdf5; border-radius: 4vmin; padding: 2vmin; text-align: center; box-shadow: 0 1vmin 3vmin #0006; }
+#cardName { font-weight: 900; font-size: 4.6vmin; }
+#cardText { font-size: 2.8vmin; margin-top: .5vmin; }
+#figure { width: 100%; height: 26vmin; }
+
+#stars { position: absolute; top: 2vmin; right: 2vmin; font-size: 5vmin; background: #fffdf5dd; border-radius: 999px; padding: .5vmin 2vmin; }
+#hint { position: absolute; left: 50%; bottom: 12vmin; transform: translateX(-50%); font-size: 4vmin; background: #fffdf5ee; border-radius: 999px; padding: 1vmin 3vmin; white-space: nowrap; }
+#ring { position: absolute; right: 3vmin; bottom: 3vmin; width: 22vmin; height: 22vmin; }
+#ring circle { fill: none; stroke-width: 12; }
+#ringFill { stroke: #ffd21f; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; }
+#ringText { font-size: 44px; fill: #fff; font-weight: 900; paint-order: stroke; stroke: #4a2c12; stroke-width: 6px; }
+#tools { position: absolute; left: 2vmin; bottom: 2vmin; display: flex; gap: 1.5vmin; }
+
+#cheer { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; pointer-events: none; }
+#cheer.on { display: flex; }
+#cheer .star { font-size: 30vmin; animation: pop .6s cubic-bezier(.2,2,.4,1); }
+#cheer .word { font-size: 9vmin; font-weight: 900; color: #fff; -webkit-text-stroke: 1.5vmin #ff6a2b; paint-order: stroke fill; }
+@keyframes pop { from { transform: scale(0) rotate(-180deg); } }
+.confetti { position: fixed; top: -8vmin; font-size: 5vmin; animation: fall linear forwards; pointer-events: none; }
+@keyframes fall { to { transform: translateY(115vh) rotate(540deg); } }
+#stickers { font-size: 10vmin; max-width: 90vw; }
+</style>
+</head>
+<body>
+
+<section id="start" class="screen on">
+  <div class="animals">🦒 🐸 ✈️ 🐰 🦩 🦍</div>
+  <h1>동물 흉내 포즈 놀이</h1>
+  <p class="big">똑같이 따라 하고 3초만 멈추면 ⭐</p>
+  <div class="choices">
+    <span>누가 해요?</span>
+    <button class="small" data-who="any" aria-pressed="true">한 명만 성공해도 OK</button>
+    <button class="small" data-who="all" aria-pressed="false">화면 속 모두 함께</button>
+  </div>
+  <div class="choices">
+    <span>몇 개 해요?</span>
+    <button class="small" data-count="3" aria-pressed="false">3개</button>
+    <button class="small" data-count="6" aria-pressed="true">6개</button>
+  </div>
+  <button id="startBtn" class="big">▶ 시작하기</button>
+  <p id="status" class="note">📷 카메라 영상은 저장하거나 보내지 않아요. 이 컴퓨터 안에서만 확인해요.</p>
+</section>
+
+<section id="play">
+  <canvas id="stage"></canvas>
+  <div id="card">
+    <svg id="figure" viewBox="0 0 200 220" aria-hidden="true"></svg>
+    <div id="cardName"></div>
+    <div id="cardText"></div>
+  </div>
+  <div id="stars"></div>
+  <div id="hint"></div>
+  <svg id="ring" viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="50" stroke="#0007"/>
+    <circle id="ringFill" cx="60" cy="60" r="50"/>
+    <text id="ringText" x="60" y="76" text-anchor="middle">3</text>
+  </svg>
+  <div id="tools">
+    <button class="small" id="sayBtn">🔊 다시 듣기</button>
+    <button class="small" id="passBtn">👍 선생님 통과</button>
+    <button class="small" id="homeBtn">🏠 처음</button>
+  </div>
+  <div id="cheer"><div class="star">🌟</div><div class="word">참 잘했어요!</div></div>
+</section>
+
+<section id="end" class="screen">
+  <h1>🎉 모두 성공! 🎉</h1>
+  <div id="stickers"></div>
+  <p class="big">오늘의 동물 친구 스티커를 모았어요</p>
+  <button id="againBtn" class="big">🔁 또 하기</button>
+</section>
+
+<video id="video" playsinline muted hidden></video>
+
+<script type="module">
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const HOLD = 3;           // 포즈를 유지해야 하는 시간(초)
+const SEEN = 0.4;         // 이 값보다 흐리게 보이면 안 보이는 것으로 판단
+
+// ───────── 미션 ─────────
+// 좌표: y가 작을수록 위. S = 어깨너비 (아이 키나 거리와 상관없이 판정하려고 기준으로 씀)
+// fig: 카드에 그릴 따라 하기 그림 [팔(왼·오), 다리(왼·오)]
+const STAND = [[[85,130],[78,185],[76,212]], [[115,130],[122,185],[124,212]]];
+const UPPER = [11,12,15,16];
+const MISSIONS = [
+  { id:'giraffe', emoji:'🦒', name:'기린', text:'두 팔 번쩍 만세!', need:[0,...UPPER],
+    check:(p,S) => p[15].y < p[0].y - 0.5*S && p[16].y < p[0].y - 0.5*S,
+    fig:{ arms:[[[70,50],[68,12]], [[130,50],[132,12]]], legs:STAND } },
+  { id:'frog', emoji:'🐸', name:'개구리', text:'폴짝! 쪼그려 앉기', need:[11,12,23,24,25,26],
+    check:(p) => { const hip=(p[23].y+p[24].y)/2, knee=(p[25].y+p[26].y)/2, torso=hip-(p[11].y+p[12].y)/2;
+                   return torso > 0 && knee - hip < 0.45*torso; },
+    fig:{ dy:40, arms:[[[66,160],[84,204]], [[134,160],[116,204]]],
+          legs:[[[48,162],[64,208],[46,212]], [[152,162],[136,208],[154,212]]] } },
+  { id:'airplane', emoji:'✈️', name:'비행기', text:'양팔을 활짝 펴요!', need:UPPER,
+    check:(p,S) => Math.abs(p[15].y-p[11].y) < 0.7*S && Math.abs(p[16].y-p[12].y) < 0.7*S
+                   && Math.abs(p[15].x-p[16].x) > 2.3*S,
+    fig:{ arms:[[[45,80],[12,80]], [[155,80],[188,80]]], legs:STAND } },
+  { id:'rabbit', emoji:'🐰', name:'토끼', text:'머리 위에 쫑긋 귀!', need:[0,...UPPER],
+    check:(p,S) => [15,16].every(i => p[i].y < p[0].y + 0.2*S && p[i].y > p[0].y - 0.8*S
+                                   && Math.abs(p[i].x-p[0].x) < 1.0*S),
+    fig:{ arms:[[[45,66],[78,32]], [[155,66],[122,32]]], legs:STAND } },
+  { id:'flamingo', emoji:'🦩', name:'홍학', text:'한 발로 서기!', need:[11,12,27,28],
+    check:(p,S) => Math.abs(p[27].y-p[28].y) > 0.35*S,
+    fig:{ arms:[[[50,90],[20,100]], [[150,90],[180,100]]],
+          legs:[STAND[0], [[140,160],[108,175],[100,180]]] } },
+  { id:'gorilla', emoji:'🦍', name:'고릴라', text:'힘 센 알통 자랑!', need:[0,11,12,13,14,15,16],
+    check:(p,S) => [[11,13,15],[12,14,16]].every(([s,e,w]) =>
+                     Math.abs(p[e].y-p[s].y) < 0.6*S && p[w].y < p[e].y - 0.4*S
+                     && Math.abs(p[e].x-p[s].x) > 0.4*S && Math.abs(p[w].x-p[0].x) > 0.8*S),
+    fig:{ arms:[[[48,80],[48,38]], [[152,80],[152,38]]], legs:STAND } },
+];
+
+// 한 사람 판정: 'ok' | 'no' | 'hidden'(필요한 부위가 화면 밖)
+function judge(mission, lm, w, h) {
+  const p = lm.map(q => ({ x:q.x*w, y:q.y*h, v:q.visibility ?? 1, in:q.y < 1.02 && q.y > -0.2 }));
+  if (mission.need.some(i => p[i].v < SEEN || !p[i].in)) return 'hidden';
+  const S = Math.max(Math.hypot(p[11].x-p[12].x, p[11].y-p[12].y), 1);
+  return mission.check(p, S) ? 'ok' : 'no';
+}
+
+// ───────── 화면 ─────────
+const $ = id => document.getElementById(id);
+const video = $('video'), canvas = $('stage'), ctx = canvas.getContext('2d');
+const opt = { who:'any', count:6 };
+let landmarker, queue = [], index = 0, hold = 0, lastT = 0, lastVideoT = -1, poses = [], state = 'start';
+let timer = 0;
+
+function show(name) {
+  state = name;
+  for (const id of ['start','play','end']) $(id).classList.toggle('on', id === name);
+}
+
+document.querySelectorAll('[data-who],[data-count]').forEach(b => b.onclick = () => {
+  const key = b.dataset.who ? 'who' : 'count';
+  opt[key] = key === 'who' ? b.dataset.who : +b.dataset.count;
+  document.querySelectorAll(`[data-${key}]`).forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+
+function drawFigure(m) {
+  const { arms, legs, dy = 0 } = m.fig;
+  const line = pts => `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#ff8a3d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const sh = [[80,80+dy],[120,80+dy]], hip = [[85,130+dy],[115,130+dy]];
+  // 팔 좌표는 어깨 높이 80 기준. 앉는 자세(dy)는 팔 좌표에 이미 반영되어 있음
+  $('figure').innerHTML =
+    line([sh[0], sh[1]]) + line([[100,80+dy],[100,130+dy]]) + line([hip[0], hip[1]]) +
+    line([sh[0], ...arms[0]]) + line([sh[1], ...arms[1]]) +
+    line([hip[0], ...legs[0].slice(dy ? 0 : 1)]) + line([hip[1], ...legs[1].slice(dy ? 0 : 1)]) +
+    `<circle cx="100" cy="${48+dy}" r="23" fill="#ffd9a0" stroke="#4a2c12" stroke-width="3"/>` +
+    `<text x="100" y="${59+dy}" font-size="31" text-anchor="middle">${m.emoji}</text>`;
+}
+
+function say(text) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR'; u.rate = 0.95; u.pitch = 1.2;
+  speechSynthesis.speak(u);
+}
+
+let audio;
+function fanfare() {
+  audio ??= new AudioContext();
+  [[523,0],[659,.13],[784,.26],[1047,.42]].forEach(([freq, at]) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + (at > .4 ? .8 : .2));
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 1);
+  });
+}
+
+function confetti() {
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti';
+    s.textContent = ['⭐','🎈','🎊','💛','🌸'][i % 5];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.animationDuration = 1.6 + Math.random()*1.4 + 's';
+    document.body.append(s);
+    setTimeout(() => s.remove(), 3200);
+  }
+}
+
+const speakMission = () => { const m = queue[index]; say(`${m.name}처럼, ${m.text}`); };
+
+function startMission() {
+  const m = queue[index];
+  hold = 0; state = 'play';
+  $('cheer').classList.remove('on');
+  $('cardName').textContent = `${m.emoji} ${m.name}`;
+  $('cardText').textContent = m.text;
+  $('stars').textContent = '⭐'.repeat(index) + '☆'.repeat(queue.length - index);
+  drawFigure(m);
+  setRing();
+  speakMission();
+}
+
+function success() {
+  if (state !== 'play') return;
+  state = 'cheer';
+  $('cheer').classList.add('on');
+  $('hint').textContent = '';
+  $('stars').textContent = '⭐'.repeat(index+1) + '☆'.repeat(queue.length - index - 1);
+  fanfare(); confetti(); say('참 잘했어요!');
+  timer = setTimeout(() => {
+    if (++index < queue.length) return startMission();
+    show('end');
+    $('stickers').textContent = queue.map(m => m.emoji).join(' ');
+    fanfare(); confetti(); say('모두 성공! 정말 멋져요!');
+  }, 3000);
+}
+
+function newGame() {
+  clearTimeout(timer);
+  queue = [...MISSIONS].sort(() => Math.random() - 0.5).slice(0, opt.count);
+  index = 0; lastT = 0;
+  show('play');
+  startMission();
+}
+
+function setRing() {
+  const len = 2*Math.PI*50;
+  $('ringFill').style.strokeDasharray = len;
+  $('ringFill').style.strokeDashoffset = len * (1 - Math.min(hold/HOLD, 1));
+  $('ringText').textContent = Math.max(Math.ceil(HOLD - hold), 0);
+}
+
+// 카메라를 거울처럼 화면 가득 그리고, 사람마다 뼈대를 표시
+function draw(results) {
+  const W = canvas.width = canvas.clientWidth, H = canvas.height = canvas.clientHeight;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const k = Math.min(W/vw, H/vh), ox = (W - vw*k)/2, oy = (H - vh*k)/2;   // 몸이 잘리지 않게 전체를 보여줌
+  ctx.fillStyle = '#222'; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W, 0); ctx.scale(-1, 1);
+  ctx.drawImage(video, ox, oy, vw*k, vh*k);
+  poses.forEach((lm, n) => {
+    ctx.strokeStyle = results[n] === 'ok' ? '#52e06b' : '#ffd21f';
+    ctx.lineWidth = Math.max(6, W/130); ctx.lineCap = 'round';
+    for (const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]]) {
+      if ((lm[a].visibility ?? 1) < SEEN || (lm[b].visibility ?? 1) < SEEN) continue;
+      ctx.beginPath();
+      ctx.moveTo(ox + lm[a].x*vw*k, oy + lm[a].y*vh*k);
+      ctx.lineTo(ox + lm[b].x*vw*k, oy + lm[b].y*vh*k);
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+}
+
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (!landmarker || (state !== 'play' && state !== 'cheer') || video.readyState < 2) return;
+  const dt = lastT ? Math.min((t - lastT)/1000, 0.1) : 0;
+  lastT = t;
+  if (video.currentTime !== lastVideoT) {
+    lastVideoT = video.currentTime;
+    poses = landmarker.detectForVideo(video, t).landmarks;
+  }
+  const results = poses.map(lm => judge(queue[index], lm, video.videoWidth, video.videoHeight));
+  draw(results);
+  if (state !== 'play') return;
+
+  const ok = results.filter(r => r === 'ok').length;
+  const good = opt.who === 'all' ? ok > 0 && ok === results.length : ok > 0;
+  hold = Math.max(0, good ? hold + dt : hold - dt*1.5);   // 잠깐 흔들려도 처음부터 다시 하지 않음
+  setRing();
+  $('hint').textContent =
+    !poses.length ? '👋 카메라 앞에 서 주세요' :
+    good ? '좋아요! 그대로 멈춰요 ✨' :
+    results.every(r => r === 'hidden') ? '🚶 뒤로 한 걸음! 몸이 다 보이게' :
+    ok ? `친구들도 같이! (${ok}/${results.length}명)` : '카드를 보고 따라 해요';
+  if (hold >= HOLD) success();
+}
+requestAnimationFrame(loop);
+
+async function prepare() {
+  if (!video.srcObject) {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:1280}, height:{ideal:720}, facingMode:'user' }, audio:false });
+    await video.play();
+  }
+  if (!landmarker) {
+    $('status').textContent = '🤖 AI를 준비하고 있어요…';
+    const { PoseLandmarker, FilesetResolver } = await import(MP + '/vision_bundle.mjs');
+    const files = await FilesetResolver.forVisionTasks(MP + '/wasm');
+    const make = delegate => PoseLandmarker.createFromOptions(files, {
+      baseOptions:{ modelAssetPath:MODEL, delegate }, runningMode:'VIDEO', numPoses:4 });
+    landmarker = await make('GPU').catch(() => make('CPU'));   // 그래픽 가속이 안 되는 기기 대비
+  }
+}
+
+$('startBtn').onclick = async () => {
+  $('startBtn').disabled = true;
+  audio ??= new AudioContext();
+  try {
+    await prepare();
+    $('status').textContent = '📷 카메라 영상은 저장하거나 보내지 않아요. 이 컴퓨터 안에서만 확인해요.';
+    newGame();
+  } catch (e) {
+    console.error(e);
+    $('status').textContent =
+      e.name === 'NotAllowedError' ? '🙅 카메라가 꺼져 있어요. 주소창의 카메라 아이콘을 눌러 "허용"해 주세요.' :
+      e.name === 'NotFoundError' ? '📷 카메라를 찾지 못했어요. 웹캠 연결을 확인해 주세요.' :
+      e.name === 'NotReadableError' ? '📷 다른 프로그램이 카메라를 쓰고 있어요. 닫고 다시 눌러 주세요.' :
+      '⚠️ 준비하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  }
+  $('startBtn').disabled = false;
+};
+$('againBtn').onclick = newGame;
+$('passBtn').onclick = success;
+$('sayBtn').onclick = speakMission;
+$('homeBtn').onclick = () => { clearTimeout(timer); window.speechSynthesis?.cancel(); show('start'); };
+
+// 동작 확인용
+window.__pose = { MISSIONS, judge };
+</script>
+</body>
+</html>
